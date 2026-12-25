@@ -102,7 +102,7 @@ def export_and_verify_all(res_dir: Path, lean_dir: Path) -> None:
 
 def main():
     parser = argparse.ArgumentParser(description="Heilbronn Unit Disk Discovery + Lean 4 Certification Pipeline")
-    parser.add_argument("--ns", type=int, nargs="+", default=[14, 15, 16, 18, 20, 24, 25, 28, 30])
+    parser.add_argument("--ns", type=int, nargs="+", default=[14, 15, 16, 18, 20, 22, 24, 25, 26, 28, 30])
     parser.add_argument("--mode", choices=["ck", "free", "both"], default="ck")
     parser.add_argument("--batches", type=int, default=4)
     parser.add_argument("--batch-size", type=int, default=2048)

@@ -5,9 +5,9 @@ type: dataset
 authors:
   - family-names: "Roh"
     given-names: "Yeonjun"
-version: "1.0.0"
+version: "1.1.0"
 date-released: "2026-12-25"
-doi: "10.5281/zenodo.25631936"
+doi: "10.5281/zenodo.25631935"
 repository-code: "https://github.com/NONONO324/heilbronn-disk-lean4"
 license: MIT
 keywords:
@@ -19,7 +19,9 @@ keywords:
   - sequential linear programming
   - GPU optimization
 abstract: >-
-  Standalone, zero-dependency, pure-kernel Lean 4 formal lower-bound certificates
-  (14 <= n <= 30) for Heilbronn's triangle problem in the closed unit disk of radius 1,
-  together with a reproducible cuBLAS GPU + Tangential-Linearized Trust-Region SLP
-  search pipeline and an independent exact-integer verifier.
+  Complete suite of 17 standalone, zero-dependency, pure-kernel Lean 4 formal
+  lower-bound certificates covering every integer 14 <= n <= 30 for Heilbronn's
+  triangle problem in the closed unit disk of radius 1, together with a
+  reproducible cuBLAS GPU + Tangential-Linearized Trust-Region SLP search
+  pipeline, strict Lean 4 axiom verification scripts, and an independent
+  exact-integer verifier.
