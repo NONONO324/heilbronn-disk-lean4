@@ -1,5 +1,6 @@
 # Certified Lean 4 Lower Bounds for Heilbronn's Triangle Problem in the Closed Unit Disk ($14 \le n \le 30$)
 
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25631936.svg)](https://doi.org/10.5281/zenodo.25631936)
 [![Lean 4 Verification](https://img.shields.io/badge/Lean%204-4.37.1%20Pure%20Kernel%20(decide)-brightgreen)](lean_certs/)
 [![Axioms](https://img.shields.io/badge/Axioms-propext%20only%20(0%20sorry)-blue)](lean_certs/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
