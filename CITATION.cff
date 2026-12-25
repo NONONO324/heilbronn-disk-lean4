@@ -1,0 +1,24 @@
+cff-version: 1.2.0
+title: "Pure-Kernel Lean 4 Lower-Bound Certificates for Heilbronn's Triangle Problem in the Closed Unit Disk (14 <= n <= 30)"
+message: "If you use these Lean 4 certificates or the GPU+SLP discovery pipeline in your research, please cite this dataset."
+type: dataset
+authors:
+  - family-names: "Roh"
+    given-names: "Yeonjun"
+version: "1.0.0"
+date-released: "2026-12-25"
+repository-code: "https://github.com/NONONO324/heilbronn-disk-lean4"
+license: MIT
+keywords:
+  - Heilbronn triangle problem
+  - Erdos problem 507
+  - Lean 4
+  - formal verification
+  - discrete geometry
+  - sequential linear programming
+  - GPU optimization
+abstract: >-
+  Standalone, zero-dependency, pure-kernel Lean 4 formal lower-bound certificates
+  (14 <= n <= 30) for Heilbronn's triangle problem in the closed unit disk of radius 1,
+  together with a reproducible cuBLAS GPU + Tangential-Linearized Trust-Region SLP
+  search pipeline and an independent exact-integer verifier.

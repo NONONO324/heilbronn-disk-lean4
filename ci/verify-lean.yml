@@ -1,0 +1,24 @@
+name: Verify Lean 4 Certificates
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Independent Python exact-integer verification
+        run: python3 verify_all_certs.py
+
+      - name: Install Lean 4 (via elan)
+        run: |
+          curl -sSf https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain v4.37.1
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+
+      - name: Verify all 15 pure-kernel Lean 4 certificates
+        run: bash verify_lean_all.sh
