@@ -1,11 +1,11 @@
 cff-version: 1.2.0
 title: "Pure-Kernel Lean 4 Lower-Bound Certificates for Heilbronn's Triangle Problem in the Closed Unit Disk (14 <= n <= 30)"
-message: "If you use these Lean 4 certificates or the GPU+SLP discovery pipeline in your research, please cite this dataset."
-type: dataset
+message: "If you use these Lean 4 certificates or the GPU+SLP discovery pipeline in your research, please cite this software and certificate suite."
+type: software
 authors:
   - family-names: "Roh"
     given-names: "Yeonjun"
-version: "1.1.0"
+version: "1.1.1"
 date-released: "2026-12-25"
 doi: "10.5281/zenodo.25631935"
 repository-code: "https://github.com/NONONO324/heilbronn-disk-lean4"

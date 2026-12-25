@@ -255,6 +255,13 @@ def gpu_disk_ck_batch(
             areas = 0.5 * torch.abs(det)
 
             min_a = areas.min(dim=1).values
+            # Record best iterate BEFORE mutating g so score and generators always match
+            if step == 1 or step % 30 == 0 or step == steps:
+                improved = min_a > best_areas
+                if improved.any():
+                    best_areas[improved] = min_a[improved]
+                    best_g[improved] = g[improved]
+
             weights = torch.softmax(-beta * (areas - min_a.unsqueeze(1)), dim=1)
             w = weights * torch.where(det >= 0.0, 0.5, -0.5)
 
@@ -276,11 +283,24 @@ def gpu_disk_ck_batch(
             norm = torch.linalg.norm(g, dim=-1, keepdim=True)
             g.div_(norm.clamp(min=1.0))
 
-            if step % 30 == 0 or step == steps:
-                improved = min_a > best_areas
-                if improved.any():
-                    best_areas[improved] = min_a[improved]
-                    best_g[improved] = g[improved]
+        # Evaluate final post-step generators so they are never discarded
+        u = g[:, :, 0:1]
+        v = g[:, :, 1:2]
+        px = u * cos_t[None, None, :] - v * sin_t[None, None, :]
+        py = u * sin_t[None, None, :] + v * cos_t[None, None, :]
+        pts[:, : k * m, 0] = px.reshape(batch_size, k * m)
+        pts[:, : k * m, 1] = py.reshape(batch_size, k * m)
+        if with_center:
+            pts[:, -1, :] = 0.0
+        xi, yi = pts[:, ii, 0], pts[:, ii, 1]
+        xj, yj = pts[:, jj, 0], pts[:, jj, 1]
+        xk, yk = pts[:, kk, 0], pts[:, kk, 1]
+        det_final = (xj - xi) * (yk - yi) - (yj - yi) * (xk - xi)
+        min_final = (0.5 * torch.abs(det_final)).min(dim=1).values
+        improved = min_final > best_areas
+        if improved.any():
+            best_areas[improved] = min_final[improved]
+            best_g[improved] = g[improved]
 
         return best_g.cpu().numpy().astype(np.float64), best_areas.cpu().numpy().astype(np.float64)
 
@@ -314,14 +334,17 @@ def hunt_disk_ck(n: int, batches: int = 3, batch_size: int = 4096, steps: int = 
     best_pts = None
     best_tag = ""
 
-    # Check existing disk_n{n}.json
-    prev_path = out_dir / f"disk_n{n}.json"
-    if prev_path.exists():
-        prev_d = json.loads(prev_path.read_text(encoding="utf-8"))
-        best_val = float(prev_d["exact_float"])
-        best_pts = np.array(prev_d["points"], dtype=np.float64)
-        best_tag = "prev_disk"
-        print(f"  Existing best from {prev_path.name}: {best_val:.12f} (n^2*area = {best_val*n*n:.3f})", flush=True)
+    # Check existing disk_n{n}.json AND disk_ck_n{n}.json so stronger prior results are never overwritten
+    for prev_name in (f"disk_n{n}.json", f"disk_ck_n{n}.json"):
+        prev_path = out_dir / prev_name
+        if prev_path.exists():
+            prev_d = json.loads(prev_path.read_text(encoding="utf-8"))
+            prev_v = float(prev_d["exact_float"])
+            if prev_v > best_val:
+                best_val = prev_v
+                best_pts = np.array(prev_d["points"], dtype=np.float64)
+                best_tag = prev_d.get("tag") or "prev_disk"
+                print(f"  Existing best from {prev_path.name}: {best_val:.12f} (n^2*area = {best_val*n*n:.3f})", flush=True)
 
     with ProcessPoolExecutor(max_workers=workers) as ex:
         for k, with_c in modes:

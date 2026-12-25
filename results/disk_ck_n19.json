@@ -8,8 +8,8 @@
     4,
     14
   ],
-  "known_record": null,
-  "beats_record": null,
+  "known_record": 0.04402273433294891,
+  "beats_record": false,
   "int_points": [
     [
       838576227330,

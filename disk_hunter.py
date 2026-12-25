@@ -30,15 +30,26 @@ from scipy.sparse import csc_matrix
 
 from verify import get_triples, triangle_areas_float
 
-# Known lower bounds for radius-1 unit disk (area = pi)
+# Reference best-known lower bounds for radius-1 closed unit disk (area = pi),
+# cross-checked against Tej Stead's canonical circle table (December 2026).
 DISK_RECORDS: Dict[int, float] = {
-    10: 0.116000000000,
-    11: 0.099000000000,
-    12: 0.089000000000,
-    13: 0.082000000000,
-    14: 0.076715885771,  # Hanyu Yang, Aug 2026 (beat Cantrell 2007 ~0.0758)
-    15: 0.072000000000,
-    16: 0.065000000000,
+    14: 0.07671588577102894,  # Hanyu Yang (Aug 2026); optimality proof by R. Chappell (Dec 2026, review pending)
+    15: 0.07003952212840687,  # David Cantrell (2006-2007)
+    16: 0.06613476431095232,  # David Cantrell (2006-2007)
+    17: 0.05339787545515351,  # Ethan Hendren (Dec 2026)
+    18: 0.05320886610474988,  # Ethan Hendren (Dec 2026)
+    19: 0.04402273433294891,  # Nathan Sudermann-Merx (Dec 2026)
+    20: 0.04185110442682475,  # Ethan Hendren (Dec 2026)
+    21: 0.03694999400607253,  # Nathan Sudermann-Merx (Dec 2026)
+    22: 0.03447816804109459,  # Nathan Sudermann-Merx (Dec 2026)
+    23: 0.03087537233345721,  # Nathan Sudermann-Merx (Dec 2026)
+    24: 0.02937684697819660,  # Nathan Sudermann-Merx (Dec 2026)
+    25: 0.02633936758109298,  # Nathan Sudermann-Merx (Dec 2026)
+    26: 0.02528148504081808,  # Nathan Sudermann-Merx (Dec 2026)
+    27: 0.02347117601524722,  # Nathan Sudermann-Merx (Dec 2026)
+    28: 0.02291024704198791,  # Nathan Sudermann-Merx (Dec 2026)
+    29: 0.02086474057978177,  # Nathan Sudermann-Merx (Dec 2026)
+    30: 0.02048901911794246,  # Nathan Sudermann-Merx (Dec 2026)
 }
 
 
@@ -326,6 +337,13 @@ def gpu_disk_batch(
             areas = 0.5 * torch.abs(det)
 
             min_a = areas.min(dim=1).values
+            # Record best iterate BEFORE mutating pts so score and coordinates always match
+            if step == 1 or step % 30 == 0 or step == steps:
+                improved = min_a > best_areas
+                if improved.any():
+                    best_areas[improved] = min_a[improved]
+                    best_pts[improved] = pts[improved]
+
             weights = torch.softmax(-beta * (areas - min_a.unsqueeze(1)), dim=1)
             w = weights * torch.where(det >= 0.0, 0.5, -0.5)
 
@@ -343,11 +361,16 @@ def gpu_disk_batch(
             norm = torch.linalg.norm(pts, dim=-1, keepdim=True)
             pts.div_(norm.clamp(min=1.0))
 
-            if step % 30 == 0 or step == steps:
-                improved = min_a > best_areas
-                if improved.any():
-                    best_areas[improved] = min_a[improved]
-                    best_pts[improved] = pts[improved]
+        # Evaluate final post-step iterate so it is never discarded
+        xi, yi = pts[:, ii, 0], pts[:, ii, 1]
+        xj, yj = pts[:, jj, 0], pts[:, jj, 1]
+        xk, yk = pts[:, kk, 0], pts[:, kk, 1]
+        det_final = (xj - xi) * (yk - yi) - (yj - yi) * (xk - xi)
+        min_final = (0.5 * torch.abs(det_final)).min(dim=1).values
+        improved = min_final > best_areas
+        if improved.any():
+            best_areas[improved] = min_final[improved]
+            best_pts[improved] = pts[improved]
 
         return best_pts.cpu().numpy().astype(np.float64), best_areas.cpu().numpy().astype(np.float64)
 

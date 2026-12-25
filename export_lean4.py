@@ -1,15 +1,15 @@
 """
-Export verified Heilbronn Unit Disk (and Unit Square) JSON certificates to
-self-contained, zero-dependency Lean 4 formal proof files (.lean)!
+Export verified Heilbronn Unit Disk JSON certificates to self-contained,
+zero-dependency Lean 4 formal proof files (.lean).
 
 Every exported .lean file contains:
 1. Exact arbitrary-precision integer coordinates scaled by S = 10^12
 2. Soundness theorems (proved purely in core Lean 4, zero `sorry`, zero Mathlib!)
-   linking the decidable boolean checkers to universal `∀ i < n` and `∀ i < j < k < n`
+   linking the decidable boolean checkers to universal `∀ p ∈ pts` and `∀ i < j < k`
    mathematical propositions:
-     - Disk containment: X_i^2 + Y_i^2 <= S^2  (i.e., (X_i/S)^2 + (Y_i/S)^2 <= 1)
-     - Triangle lower bound: |det(p_i, p_j, p_k)| >= B  (i.e., Area >= B / (2 * S^2))
-3. Machine-checked `theorem heilbronn_disk_n{N}_cert` via `by decide` (kernel-verified!).
+     - Disk containment (`all_points_in_unit_disk`): X_i^2 + Y_i^2 <= S^2
+     - Triangle lower bound (`all_triangles_lower_bound`): |det(p_i, p_j, p_k)| >= B
+3. Machine-checked `check_disk_ok` and `check_triples_ok` via `by decide` (pure kernel!).
 """
 
 from __future__ import annotations
@@ -17,8 +17,11 @@ from __future__ import annotations
 import argparse
 import json
 import math
+from decimal import Decimal, ROUND_DOWN, getcontext
 from pathlib import Path
 from typing import List, Tuple
+
+getcontext().prec = 60
 
 
 def _recompute_min_det(int_pts: List[Tuple[int, int]], scale: int) -> Tuple[int, bool]:
@@ -56,8 +59,9 @@ def generate_lean4_disk_proof(json_path: Path, out_lean_path: Path) -> dict:
 
     denom = 2 * scale * scale
     exact_float = min_det / denom
-    # Also compute a clean human-readable decimal lower bound (truncated to 12 digits)
-    dec_12 = math.floor(exact_float * 10**12) / 10**12
+    # Compute exact downward-truncated decimal lower bound (guaranteed <= min_det / denom)
+    val_dec = Decimal(min_det) / Decimal(denom)
+    dec_12_str = str(val_dec.quantize(Decimal("0.000000000001"), rounding=ROUND_DOWN))
     tag = data.get("tag") or data.get("source") or "gpu_slp"
 
     pts_lines = ",\n  ".join(f"({x}, {y})" for x, y in int_pts)
@@ -73,7 +77,7 @@ def generate_lean4_disk_proof(json_path: Path, out_lean_path: Path) -> dict:
 - **Certified Rational Lower Bound:**
     α_disk({n}) ≥ {min_det} / {denom}
                 ≈ {exact_float:.15f}
-                ≥ {dec_12:.12f}
+                ≥ {dec_12_str}
     (Unit-area normalized: α_disk({n}) / π ≈ {exact_float / math.pi:.12f})
 
 Zero external dependencies (pure Lean 4 core, no Mathlib required).
@@ -232,6 +236,7 @@ end HeilbronnDiskN{n}
         "min_det": min_det,
         "denom": denom,
         "exact_float": exact_float,
+        "floor_12": dec_12_str,
         "lean_path": str(out_lean_path),
     }
 
@@ -266,7 +271,7 @@ def main():
         info = generate_lean4_disk_proof(jf, out_lean)
         print(
             f"  [n={n_val:2d}] {jf.name:24s} -> {out_lean.name:24s} | "
-            f"alpha_disk >= {info['exact_float']:.12f} (n^2*A={info['exact_float']*n_val*n_val:.4f})"
+            f"alpha_disk >= {info['floor_12']} (n^2*A={info['exact_float']*n_val*n_val:.4f})"
         )
 
 
